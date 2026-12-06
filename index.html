@@ -1,0 +1,298 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision AI</title>
+
+<style>
+body {
+  background: #080d15;
+  color: white;
+  font-family: Arial, sans-serif;
+  padding: 16px;
+}
+h1 { color: #60a5fa; }
+button {
+  background: #182335;
+  color: white;
+  border: 1px solid #60a5fa;
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 16px;
+  width: 100%;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+button:focus {
+  outline: 3px solid white;
+}
+#status { color: #86efac; }
+textarea {
+  width: 100%;
+  height: 90px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+#memoryPanel {
+  display: none;
+  padding: 15px;
+  background: #111827;
+  border-radius: 12px;
+}
+#memories {
+  white-space: pre-wrap;
+  color: #86efac;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Vision AI</h1>
+<p id="status">Prototype ready</p>
+<div id="menu"></div>
+
+<div id="memoryPanel">
+  <h2>Memory Assistant</h2>
+
+  <textarea id="note"
+    placeholder="Enter a memory">
+  </textarea>
+
+  <button id="saveNote">Save Memory</button>
+  <button id="showNotes">Show Memories</button>
+  <button id="clearNotes">Delete Memories</button>
+  <button id="speakNote">Speak Memory</button>
+  <button id="readNotes">Read Memories Aloud</button>
+
+  <p id="memories"></p>
+</div>
+
+<script>
+
+const memoryPanel =
+  document.getElementById("memoryPanel");
+
+const note = document.getElementById("note");
+const output = document.getElementById("memories");
+note.value = "";
+
+const modes = [
+  "Memory Assistant",
+  "Food Information",
+  "Repair Assistant",
+  "Personal Shopping",
+  "Tour Guide",
+  "Computer Assistant",
+  "Social Communication",
+  "Price Comparison",
+  "World Observer",
+  "Engineering Assistant",
+  "Notes to Database",
+  "Performance Coach",
+  "Content Creator",
+  "Task Assistant",
+  "Vision AI Dashboard"
+];
+
+modes.forEach(mode => {
+  const button = document.createElement("button");
+  button.textContent = mode;
+
+  button.onclick = () => {
+    const isMemory = mode === "Memory Assistant";
+
+    document.getElementById("status").textContent =
+      isMemory
+      ? "Memory Assistant ready"
+      : mode + " - not connected yet";
+
+    memoryPanel.style.display =
+      isMemory ? "block" : "none";
+
+    if (isMemory) {
+      memoryPanel.scrollIntoView();
+    }
+  };
+
+  document.getElementById("menu").appendChild(button);
+});
+
+function getMemories() {
+  return JSON.parse(
+    localStorage.getItem("memories") || "[]"
+  );
+}
+
+document.getElementById("saveNote").onclick = () => {
+  if (!note.value.trim()) return;
+
+  const memories = getMemories();
+  memories.push(note.value.trim());
+
+  localStorage.setItem(
+    "memories",
+    JSON.stringify(memories)
+  );
+
+  note.value = "";
+  output.textContent = "Memory saved!";
+};
+
+document.getElementById("showNotes").onclick = () => {
+  output.textContent =
+    getMemories().join("\n\n") ||
+    "No memories saved.";
+};
+
+document.getElementById("clearNotes").onclick = () => {
+  if (confirm("Delete all memories?")) {
+    localStorage.removeItem("memories");
+    output.textContent = "Memories deleted.";
+  }
+};
+
+document.getElementById("speakNote").onclick = () => {
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    alert("Try using Google Chrome.");
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+
+  recognition.onstart = () => {
+    output.textContent = "Listening...";
+  };
+
+  recognition.onresult = event => {
+    note.value = event.results[0][0].transcript;
+    output.textContent = "Voice captured!";
+  };
+
+  recognition.onerror = event => {
+    output.textContent = "Microphone error: " + event.error;
+  };
+
+  recognition.start();
+};
+
+document.getElementById("readNotes").onclick = () => {
+  const memories = getMemories();
+
+  const message = memories.length
+    ? memories.join(". ")
+    : "You have no saved memories.";
+
+  const speech = new SpeechSynthesisUtterance(message);
+
+  speech.lang = "en-US";
+  speech.rate = 1;
+  speech.pitch = 1;
+
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(speech);
+};
+
+</script>
+<h2>Ask Vision AI</h2>
+
+<textarea id="aiQuestion"
+  placeholder="Ask me anything..."
+  style="width:100%;height:100px;">
+</textarea>
+
+<button id="askAI">Ask AI</button>
+
+<p id="aiAnswer" style="white-space:pre-wrap;"></p>
+
+<script>
+document.getElementById("askAI").onclick = async () => {
+  const question = document.getElementById("aiQuestion").value;
+  const answer = document.getElementById("aiAnswer");
+
+  if (!question.trim()) return;
+
+  answer.textContent = "Vision AI is thinking...";
+
+  try {
+    const response = await fetch("/ask", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        prompt: question
+      })
+    });
+
+    if (!response.ok) throw new Error();
+
+    const data = await response.json();
+    answer.textContent = data.response || "No answer received.";
+  } catch (error) {
+    answer.textContent = "AI connection failed.";
+  }
+};
+</script>
+<script>
+const voiceAI = document.createElement("button");
+voiceAI.textContent = "Speak to Vision AI";
+
+document.getElementById("askAI").after(voiceAI);
+
+voiceAI.onclick = () => {
+  const SR = window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!SR) {
+    alert("Please use Google Chrome.");
+    return;
+  }
+
+  const recognition = new SR();
+  recognition.lang = "en-US";
+
+  recognition.onstart = () => {
+    voiceAI.textContent = "Listening...";
+  };
+
+  recognition.onresult = event => {
+    document.getElementById("aiQuestion").value =
+      event.results[0][0].transcript;
+
+    document.getElementById("askAI").click();
+  };
+
+  recognition.onend = () => {
+    voiceAI.textContent = "Speak to Vision AI";
+  };
+
+  recognition.start();
+};
+
+const readAI = document.createElement("button");
+readAI.textContent = "Read AI Answer";
+voiceAI.after(readAI);
+
+readAI.onclick = () => {
+  const speech = new SpeechSynthesisUtterance(
+    document.getElementById("aiAnswer").textContent
+  );
+
+  speech.lang = "en-US";
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(speech);
+};
+</script>
+</body>
+</html>
